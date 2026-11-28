@@ -14,9 +14,9 @@ public record Location(
     [System.Diagnostics.CodeAnalysis.SuppressMessage("StyleCop.CSharp.ReadabilityRules", "SA1117:Parameters should be on same line or separate lines", Justification = "Need more flexible formatting here")]
     private static readonly IReadOnlyList<Location> ALL =
     [
-        new("UMAD", Category.ULTIMATE, new(0), // TODO: add territory id after release
-            new(TomestoneLocation.TomestoneCategory.ULTIMATE, "dancing-mad-ultimate", ExpansionQueryParam.DT, new(0)), // TODO: add tomestone location
-            new(new FFLogsLocation.FFLogsZone(0, false))), // TODO: add bossid for fflogs
+        new("UMAD", Category.ULTIMATE, new(1363), 
+            new(TomestoneLocation.TomestoneCategory.ULTIMATE, "dancing-mad-ultimate", ExpansionQueryParam.DT, new(5652)),
+            new(new FFLogsLocation.FFLogsZone(1085, false))),
         new("FRU", Category.ULTIMATE, new(1238),
             new(TomestoneLocation.TomestoneCategory.ULTIMATE, "futures-rewritten-ultimate",  ExpansionQueryParam.DT,  new(5651)),
             new(new FFLogsLocation.FFLogsZone(1079, false))),

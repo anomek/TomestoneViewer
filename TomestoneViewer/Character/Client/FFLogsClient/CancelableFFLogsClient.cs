@@ -33,12 +33,16 @@ internal class CancelableFFLogsClient(IFFLogsClient client) : IFFLogsClient
 
     private async Task<ClientResponse<FFLogsClientError, T>> GetSafe<T>(Func<Task<ClientResponse<FFLogsClientError, T>>> call)
     {
-        ClientResponse<FFLogsClientError, T> response;
-        do
+        var response = await call.Invoke();
+
+        // shared (SyncQuery) request might have been canceled by other loader, in that case retry it.
+        // Delay gives SyncQuery time to drop finished task, otherwise we could spin on already completed one.
+        while (response.HasError(error => error == FFLogsClientError.RequestCancelled) && !this.canceled)
         {
+            await Task.Delay(50);
             response = await call.Invoke();
         }
-        while (response.HasError(error => error == FFLogsClientError.RequestCancelled) && !this.canceled);
+
         return response;
     }
 }

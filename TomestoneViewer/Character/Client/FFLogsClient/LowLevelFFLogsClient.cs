@@ -21,7 +21,10 @@ internal class LowLevelFFLogsClient
         _ = this.accessToken.Get();
     }
 
-    internal bool CredentialsValid { get => this.accessToken.Get() != null; }
+    /// <summary>
+    /// Gets credentials state: null while token is being fetched, otherwise true if token was acquired.
+    /// </summary>
+    internal bool? CredentialsValid => this.accessToken.TryPeek(out var token) ? token != null : null;
 
     internal async Task RefreshToken()
     {
@@ -64,6 +67,11 @@ internal class LowLevelFFLogsClient
                     await this.RefreshToken();
                     Service.PluginLog.Info("FFLogs call got unathorized response");
                     lastError = FFLogsClientError.Unauthorized;
+                }
+                else if (response.StatusCode == HttpStatusCode.TooManyRequests)
+                {
+                    Service.PluginLog.Warning($"FFLogs call rate limited: {requestMessage.Method} {requestMessage.RequestUri}");
+                    return new(FFLogsClientError.TooManyRequestsError);
                 }
                 else
                 {

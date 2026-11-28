@@ -53,14 +53,30 @@ public class HistoryManager
 
     private void LoadHistory()
     {
-        if (File.Exists(GetHistoryPath()))
+        try
         {
-            this.History = JsonConvert.DeserializeObject<List<HistoryEntry>>(File.ReadAllText(GetHistoryPath())) ?? [];
+            if (File.Exists(GetHistoryPath()))
+            {
+                this.History = JsonConvert.DeserializeObject<List<HistoryEntry>>(File.ReadAllText(GetHistoryPath())) ?? [];
+            }
+        }
+        catch (Exception ex)
+        {
+            // corrupted history should not prevent plugin from loading
+            Service.PluginLog.Error(ex, "Failed to load history");
+            this.History = [];
         }
     }
 
     private void SaveHistory()
     {
-        File.WriteAllText(GetHistoryPath(), JsonConvert.SerializeObject(this.History));
+        try
+        {
+            File.WriteAllText(GetHistoryPath(), JsonConvert.SerializeObject(this.History));
+        }
+        catch (Exception ex)
+        {
+            Service.PluginLog.Error(ex, "Failed to save history");
+        }
     }
 }

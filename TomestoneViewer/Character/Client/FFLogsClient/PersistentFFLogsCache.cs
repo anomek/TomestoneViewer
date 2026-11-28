@@ -13,6 +13,7 @@ internal class PersistentFFLogsCache
 {
     private static readonly int VERSION = 2;
     private readonly string path;
+    private readonly object saveLock = new();
 
     private IDictionary<(LodestoneId UserId, int BossId), FFLogsEncounterData> cache =
         new ConcurrentDictionary<(LodestoneId UserId, int BossId), FFLogsEncounterData>();
@@ -99,13 +100,30 @@ internal class PersistentFFLogsCache
 
     private void Save()
     {
+        // concurrent saves would fight over the same temp file
+        lock (this.saveLock)
+        {
+            try
+            {
+                this.SaveUnsafe();
+            }
+            catch (Exception ex)
+            {
+                // cache is only an optimization, failing to persist it should not fail the request
+                Service.PluginLog.Error(ex, "Failed to save cache file");
+            }
+        }
+    }
+
+    private void SaveUnsafe()
+    {
         var copy = new Dictionary<(LodestoneId UserId, int BossId), FFLogsEncounterData>(this.cache);
         var tempPath = this.path + ".tmp";
         Stream? stream = null;
         BinaryWriter? writer = null;
         try
         {
-            stream = File.Open(tempPath, FileMode.CreateNew, FileAccess.Write, FileShare.Write);
+            stream = File.Open(tempPath, FileMode.Create, FileAccess.Write, FileShare.None);
             writer = new(stream);
             writer.Write(VERSION);
             writer.Write(copy.Count);
@@ -124,8 +142,8 @@ internal class PersistentFFLogsCache
         }
         finally
         {
-            stream?.Close();
             writer?.Close();
+            stream?.Close();
         }
 
         File.Move(tempPath, this.path, true);

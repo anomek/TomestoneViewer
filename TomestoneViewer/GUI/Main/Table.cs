@@ -39,7 +39,7 @@ public class Table
             this.characterView.Draw();
         }
 
-        if (Service.Configuration.FFLogsEnabled && !this.lowLevelFFLogsClient.CredentialsValid)
+        if (Service.Configuration.FFLogsEnabled && this.lowLevelFFLogsClient.CredentialsValid == false)
         {
             ImGui.TextColored(new Vector4(1, 0, 0, 1), "Credentials to FF Logs not set");
             ImGui.SameLine();

@@ -33,6 +33,7 @@ public class GameData
 
     internal uint? GetWorldId(string worldName)
     {
+        worldName = worldName.ToLower();
         return this.worldIdChache.GetOrAdd(worldName, this.FindWorldId);
     }
 
@@ -89,7 +90,10 @@ public class GameData
     private uint? FindWorldId(string worldName)
     {
         var world = Service.DataManager.GetExcelSheet<World>()?
-            .Where(x => x.Name.ToString() == worldName)
+            .Where(x => string.Equals(
+                            x.Name.ToString(),
+                            worldName,
+                            StringComparison.InvariantCultureIgnoreCase))
             .Select(x => (World?)x)
             .FirstOrDefault();
         if (world is not { IsPublic: true })

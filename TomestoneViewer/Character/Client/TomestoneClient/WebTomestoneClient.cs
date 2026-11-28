@@ -65,7 +65,7 @@ internal partial class WebTomestoneClient : ITomestoneClient
                 }
 
                 character = response.Results
-                    .FirstOrDefault(entry => entry.Name == characterId.FullName);
+                    .FirstOrDefault(entry => string.Equals(entry.Name, characterId.FullName, StringComparison.OrdinalIgnoreCase));
 
                 if (!response.HasResults || (character == null && response.NumPages <= response.CurrentPage))
                 {

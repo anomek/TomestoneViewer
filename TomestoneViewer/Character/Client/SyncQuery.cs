@@ -54,12 +54,16 @@ internal class SyncQuery<T>(Func<CancellationToken, Task<T>> query)
             }
         }
 
-        var result = await taskLocalCopy;
-        if (createdNewTask)
+        try
         {
-            this.runningTask = null;
+            return await taskLocalCopy;
         }
-
-        return result;
+        finally
+        {
+            if (createdNewTask)
+            {
+                this.runningTask = null;
+            }
+        }
     }
 }

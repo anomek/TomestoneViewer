@@ -73,6 +73,11 @@ public class ConfigWindow : Window
             {
                 this.config.FFLogsClientId = fflogsClientId;
                 this.config.Save();
+            }
+
+            // refresh token only once user is done editing, not on every keystroke
+            if (ImGui.IsItemDeactivatedAfterEdit())
+            {
                 _ = this.lowLevelFFLogsClient.RefreshToken();
             }
 
@@ -81,10 +86,19 @@ public class ConfigWindow : Window
             {
                 this.config.FFLogsClientSecret = fflogsClientSecret;
                 this.config.Save();
+            }
+
+            if (ImGui.IsItemDeactivatedAfterEdit())
+            {
                 _ = this.lowLevelFFLogsClient.RefreshToken();
             }
 
-            if (this.lowLevelFFLogsClient.CredentialsValid)
+            var credentialsValid = this.lowLevelFFLogsClient.CredentialsValid;
+            if (credentialsValid == null)
+            {
+                ImGui.TextColored(new Vector4(.8f, .8f, .8f, 1), "Checking credentials...");
+            }
+            else if (credentialsValid.Value)
             {
                 ImGui.TextColored(new Vector4(0, 1, 0, 1), "Credentials are valid");
             }

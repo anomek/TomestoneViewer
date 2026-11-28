@@ -12,13 +12,16 @@ public class ClientResponse<TError, T>
     private readonly TError? error;
     private readonly T? value;
 
+    // explicit flag, because successful value can be null (e.g. deserialized empty json)
+    private readonly bool isSuccess;
+
     internal bool Cachable => this.error == null || this.error.Cachable;
 
     public TResult Fold<TResult>(Func<T, TResult> onSuccess, Func<TError, TResult> onError)
     {
-        if (this.value != null)
+        if (this.isSuccess)
         {
-            return onSuccess.Invoke(this.value);
+            return onSuccess.Invoke(this.value!);
         }
         else if (this.error != null)
         {
@@ -32,9 +35,9 @@ public class ClientResponse<TError, T>
 
     public async Task<TResult> FoldAsync<TResult>(Func<T, Task<TResult>> onSuccess, Func<TError, Task<TResult>> onError)
     {
-        if (this.value != null)
+        if (this.isSuccess)
         {
-            return await onSuccess.Invoke(this.value);
+            return await onSuccess.Invoke(this.value!);
         }
         else if (this.error != null)
         {
@@ -108,6 +111,7 @@ public class ClientResponse<TError, T>
     internal ClientResponse(T value)
     {
         this.value = value;
+        this.isSuccess = true;
     }
 
     internal ClientResponse(TError error)
@@ -117,8 +121,9 @@ public class ClientResponse<TError, T>
 
     public static ClientResponse<TError, IReadOnlyList<T>> Collate(IEnumerable<ClientResponse<TError, T>> clientResponses)
     {
-        var firstError = clientResponses
-            .Where(response => response.error != null)
+        var responses = clientResponses.ToList();
+        var firstError = responses
+            .Where(response => !response.isSuccess)
             .Select(response => response.error)
             .FirstOrDefault();
         if (firstError != null)
@@ -127,7 +132,7 @@ public class ClientResponse<TError, T>
         }
         else
         {
-            return new(clientResponses
+            return new(responses
                 .Select(response => (T)response.value!)
                 .ToList());
         }

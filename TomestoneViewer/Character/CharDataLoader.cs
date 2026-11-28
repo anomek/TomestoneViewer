@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -51,7 +52,9 @@ internal class CharDataLoader
 
     internal async Task Load(Location? selectedLocation)
     {
-        Service.HistoryManager.AddHistoryEntry(this.characterId);
+        // error from previous load would otherwise stick even if this load succeeds
+        this.tomestoneLoadError = null;
+
         var worldId = Service.GameData.GetWorldId(this.characterId.World);
         if (worldId.HasValue)
         {
@@ -96,9 +99,33 @@ internal class CharDataLoader
 
         await Task.WhenAll(
             (selectedLocation == null ? Location.All() : [selectedLocation])
-            .Select(location => this.FetchTomestoneForLocation(summary, location)
-                        .ContinueWith(s => this.FetchFFLogsForLocation(location)))
-            .OfType<Task>());
+            .Select(this.FetchForLocation(summary)));
+    }
+
+    private Func<Location, Task> FetchForLocation(CharacterSummary summary)
+    {
+        return async location =>
+        {
+            try
+            {
+                await this.FetchTomestoneForLocation(summary, location);
+            }
+            catch (Exception ex)
+            {
+                Service.PluginLog.Error(ex, $"Failed to fetch tomestone data for {this.characterId} on {location.DisplayName}");
+                this.encounterData[location].Tomestone.Load(TomestoneClientError.InternalError);
+            }
+
+            try
+            {
+                await this.FetchFFLogsForLocation(location);
+            }
+            catch (Exception ex)
+            {
+                Service.PluginLog.Error(ex, $"Failed to fetch fflogs data for {this.characterId} on {location.DisplayName}");
+                this.encounterData[location].FFLogs.Load(FFLogsClientError.InternalError);
+            }
+        };
     }
 
     private async Task FetchFFLogsForLocation(Location location)

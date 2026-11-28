@@ -57,8 +57,7 @@ public class ContextMenu(WindowsController mainWindowController, Configuration c
                             .Select(x => (World?)x)
                             .FirstOrDefault()?.IsPublic ?? false);
 
-            case "BlackList":
-                return menuTargetDefault.TargetName != string.Empty;
+            // BlackList is not supported, it does not provide target's world
             default:
                 return false;
         }
@@ -77,21 +76,14 @@ public class ContextMenu(WindowsController mainWindowController, Configuration c
         }
         else
         {
-            if (menuArgs.AddonName == "BlackList")
+            var world = Service.GameData.GetWorldName((ushort)menuTargetDefault.TargetHomeWorld.RowId);
+            Service.PluginLog.Info($"{menuTargetDefault.TargetName} {menuTargetDefault.TargetHomeWorld.RowId}");
+            if (world == null)
             {
-                this.mainWindowController.OpenCharacter(CharSelector.SelectByName(GetBlacklistSelectFullName()));
+                return;
             }
-            else
-            {
-                var world = Service.GameData.GetWorldName((ushort)menuTargetDefault.TargetHomeWorld.RowId);
-                Service.PluginLog.Info($"{menuTargetDefault.TargetName} {menuTargetDefault.TargetHomeWorld.RowId}");
-                if (world == null)
-                {
-                    return;
-                }
 
-                this.mainWindowController.OpenCharacter(CharSelector.SelectById(CharacterId.FromFullName(menuTargetDefault.TargetName, world)));
-            }
+            this.mainWindowController.OpenCharacter(CharSelector.SelectById(CharacterId.FromFullName(menuTargetDefault.TargetName, world)));
         }
     }
 
@@ -123,19 +115,10 @@ public class ContextMenu(WindowsController mainWindowController, Configuration c
         this.SearchPlayerFromMenu(menuItemClickedArgs);
     }
 
-    private static unsafe string GetBlacklistSelectFullName()
-    {
-        // FIXME: implement this one day
-        return string.Empty;
-    }
-
+    // Only the party list HUD opens party view (matches "Party Tomestone Summary" label),
+    // other addons, including PartyMemberList, search for the clicked character.
     private static bool IsPartyAddon(string? menuArgsAddonName)
     {
-        return menuArgsAddonName switch
-        {
-            "PartyMemberList" => true,
-            "_PartyList" => true,
-            _ => false,
-        };
+        return menuArgsAddonName == "_PartyList";
     }
 }

@@ -75,15 +75,7 @@ internal class PartyTableView : IWidget, Tabular.ITabularData
 
     public Vector2 Draw()
     {
-        if (Service.Configuration.FFLogsEnabled)
-        {
-            this.table.Columns[1].SetFixed("status on role");
-        }
-        else
-        {
-            this.table.Columns[1].SetStretch("disabled");
-        }
-
+        // when FFLogs is disabled "status on role" column has no widgets, so as a fixed column it collapses to zero width
         var members = Service.CharDataManager.PartyMembers;
         var location = Service.CharDataManager.CurrentEncounter;
         for (int i = 0; i < this.rows.Count; i++)

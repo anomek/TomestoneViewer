@@ -114,6 +114,8 @@ public class CharDataManager(CharDataFactory charDataFactory)
         }
         else if (selector.CharId != null)
         {
+            // only explicitly selected characters go to history, party members would flood it
+            Service.HistoryManager.AddHistoryEntry(selector.CharId);
             this.displayedChar = this.charDataFactory.Create(selector.CharId);
             this.displayedChar.FetchLogs();
             this.characterSelectorError = null;
