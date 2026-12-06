@@ -2,6 +2,7 @@ using System;
 using System.Numerics;
 
 using Dalamud.Bindings.ImGui;
+using Dalamud.Interface.ImGuiSeStringRenderer;
 using Dalamud.Interface.ManagedFontAtlas;
 using Dalamud.Interface.Utility;
 
@@ -54,7 +55,9 @@ internal class TextWidget : IWidget
                 }
             }
 
-            this.compiledWidth = ImGuiHelpers.CompileSeStringWrapped(this.Text).Size.X;
+            // column width comes from compiledWidth, wrapping to a not-yet-sized column would make it stick narrow
+            var style = new SeStringDrawParams { WrapWidth = float.MaxValue };
+            this.compiledWidth = ImGuiHelpers.CompileSeStringWrapped(this.Text, style).Size.X;
         }
         else
         {

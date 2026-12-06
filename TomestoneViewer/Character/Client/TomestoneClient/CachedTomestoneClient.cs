@@ -10,17 +10,11 @@ internal class CachedTomestoneClient(ITomestoneClient client) : ITomestoneClient
 
     private readonly Cache<CharacterId, LodestoneId, TomestoneClientError> lodestoneIdCache = new();
     private readonly Cache<LodestoneId, CharacterSummary, TomestoneClientError> characterSummaryCache = new();
-    private readonly Cache<(string, string?), LodestoneMatch, TomestoneClientError> characterCache = new();
     private readonly Cache<(LodestoneId, string), TomestoneEncounterData, TomestoneClientError> encounterProgressCache = new();
 
     public async Task<ClientResponse<TomestoneClientError, LodestoneId>> FetchLodestoneId(CharacterId characterId)
     {
         return await this.lodestoneIdCache.Get(characterId, () => this.client.FetchLodestoneId(characterId));
-    }
-
-    public async Task<ClientResponse<TomestoneClientError, LodestoneMatch>> FindCharacter(string fullName, string? dataCenter)
-    {
-        return await this.characterCache.Get((fullName, dataCenter), () => this.client.FindCharacter(fullName, dataCenter));
     }
 
     public async Task<ClientResponse<TomestoneClientError, CharacterSummary>> FetchCharacterSummary(LodestoneId lodestoneId)

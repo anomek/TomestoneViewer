@@ -25,21 +25,20 @@ internal class ContentIdCache
     }
 
     // content id survives renames and world transfers, so it's the identity and older names are kept as history
-    internal record Entry(string Name, ushort WorldId, IReadOnlyList<NameWorld>? History = null, uint? LodestoneId = null, bool Guessed = false);
+    internal record Entry(string Name, ushort WorldId, IReadOnlyList<NameWorld>? History = null, uint? LodestoneId = null);
 
     internal record NameWorld(string Name, ushort WorldId);
 
-    // guessed entries come from Lodestone name search, first exact sighting replaces them as a correction, not a rename
-    internal void Put(ulong contentId, string name, ushort worldId, bool guessed = false)
+    internal void Put(ulong contentId, string name, ushort worldId)
     {
         if (contentId == 0 || CharacterId.FromFullName(name, string.Empty) == null || Service.GameData.GetWorldName(worldId) == null)
         {
             return;
         }
 
-        if (!this.cache.TryGetValue(contentId, out var previous) || (previous.Guessed && !guessed))
+        if (!this.cache.TryGetValue(contentId, out var previous))
         {
-            this.cache[contentId] = new Entry(name, worldId, Guessed: guessed);
+            this.cache[contentId] = new Entry(name, worldId);
             this.dirty = true;
         }
         else if (previous.Name != name || previous.WorldId != worldId)

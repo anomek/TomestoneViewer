@@ -1,6 +1,7 @@
 using System.Numerics;
 
 using Dalamud.Bindings.ImGui;
+using Dalamud.Interface.Utility;
 using Dalamud.Interface.Windowing;
 using TomestoneViewer.Character.Client.FFLogsClient;
 using TomestoneViewer.External;
@@ -60,9 +61,9 @@ public class ConfigWindow : Window
             this.config.Save();
         }
 
-        ImGui.Separator();
+        DrawSectionSeparator();
         this.DrawPfRadar();
-        ImGui.Separator();
+        DrawSectionSeparator();
 
         var loadFromFFlogs = this.config.FFLogsEnabled;
         if (ImGui.Checkbox("Use FF Logs in additon to Tomestone", ref loadFromFFlogs))
@@ -73,6 +74,7 @@ public class ConfigWindow : Window
 
         if (this.config.FFLogsEnabled)
         {
+            ImGui.Indent();
             var fflogsClientId = this.config.FFLogsClientId;
 
             if (ImGui.InputText("Client ID", ref fflogsClientId))
@@ -145,7 +147,16 @@ public class ConfigWindow : Window
                 ImGui.Bullet();
                 ImGui.Text("Paste both Client ID and Secret above");
             }
+
+            ImGui.Unindent();
         }
+    }
+
+    private static void DrawSectionSeparator()
+    {
+        ImGui.Spacing();
+        ImGui.Separator();
+        ImGui.Spacing();
     }
 
     private void DrawPfRadar()
@@ -159,5 +170,19 @@ public class ConfigWindow : Window
         }
 
         Util.SetHoverTooltip("Streamer mode keeps names out of the game's party finder window.");
+
+        ImGui.SameLine();
+        if (ImGui.SmallButton("How does it work"))
+        {
+            ImGui.OpenPopup("##PfRadarHowItWorks");
+        }
+
+        if (ImGui.BeginPopup("##PfRadarHowItWorks", ImGuiWindowFlags.NoMove))
+        {
+            ImGui.PushTextWrapPos(PfRadarIntro.TextWidth * ImGuiHelpers.GlobalScale);
+            ImGui.TextUnformatted(PfRadarIntro.HowItWorks);
+            ImGui.PopTextWrapPos();
+            ImGui.EndPopup();
+        }
     }
 }

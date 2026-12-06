@@ -40,7 +40,7 @@ public sealed class TomestoneViewerPlugin : IDalamudPlugin
 
         var charDataFactory = new CharDataFactory(tomestoneClient, fflogsClient, playerTrackInterface);
         Service.CharDataManager = new CharDataManager(charDataFactory);
-        this.pfRadar = new PfRadarFeature(charDataFactory, tomestoneClient, playerTrackInterface, pluginInterface.ConfigDirectory + "/PfRadarContentIds.json");
+        this.pfRadar = new PfRadarFeature(charDataFactory, playerTrackInterface, pluginInterface.ConfigDirectory + "/PfRadarContentIds.json");
 
         var windowsController = new WindowsController(new CharacterSelectorController(Service.CharDataManager, this.territorryOfInterestDetector));
 
@@ -62,6 +62,7 @@ public sealed class TomestoneViewerPlugin : IDalamudPlugin
         this.windowSystem.AddWindow(Service.ConfigWindow);
         this.windowSystem.AddWindow(Service.MainWindow);
         this.windowSystem.AddWindow(new PfRadarOverlay(this.pfRadar, windowsController));
+        this.windowSystem.AddWindow(new PfRadarIntro(this.pfRadar));
         this.pfRadar.ApplyConfiguration();
 
         this.contextMenu = new ContextMenu(windowsController, Service.Configuration);

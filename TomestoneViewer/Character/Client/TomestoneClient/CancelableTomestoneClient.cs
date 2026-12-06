@@ -38,18 +38,6 @@ public class CancelableTomestoneClient(ITomestoneClient clinet) : ITomestoneClie
         }
     }
 
-    public async Task<ClientResponse<TomestoneClientError, LodestoneMatch>> FindCharacter(string fullName, string? dataCenter)
-    {
-        if (this.canceled)
-        {
-            return new(TomestoneClientError.RequestCancelled);
-        }
-        else
-        {
-            return await this.client.FindCharacter(fullName, dataCenter);
-        }
-    }
-
     public async Task<ClientResponse<TomestoneClientError, LodestoneId>> FetchLodestoneId(CharacterId characterId)
     {
         if (this.canceled)

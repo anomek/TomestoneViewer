@@ -15,18 +15,11 @@ internal class SyncTomestoneClient(ITomestoneClient client) : ITomestoneClient
 
     private readonly ConcurrentDictionary<CharacterId, SyncQuery<ClientResponse<TomestoneClientError, LodestoneId>>> lodestoneId = [];
     private readonly ConcurrentDictionary<LodestoneId, SyncQuery<ClientResponse<TomestoneClientError, CharacterSummary>>> characterSummary = [];
-    private readonly ConcurrentDictionary<(string, string?), SyncQuery<ClientResponse<TomestoneClientError, LodestoneMatch>>> character = [];
     private readonly ConcurrentDictionary<(LodestoneId, TomestoneLocation), SyncQuery<ClientResponse<TomestoneClientError, TomestoneEncounterData>>> encounter = [];
 
     public async Task<ClientResponse<TomestoneClientError, LodestoneId>> FetchLodestoneId(CharacterId characterId)
     {
         return await this.lodestoneId.GetOrAdd(characterId, arg => new SyncQuery<ClientResponse<TomestoneClientError, LodestoneId>>(() => this.client.FetchLodestoneId(arg)))
-            .Run();
-    }
-
-    public async Task<ClientResponse<TomestoneClientError, LodestoneMatch>> FindCharacter(string fullName, string? dataCenter)
-    {
-        return await this.character.GetOrAdd((fullName, dataCenter), arg => new SyncQuery<ClientResponse<TomestoneClientError, LodestoneMatch>>(() => this.client.FindCharacter(arg.Item1, arg.Item2)))
             .Run();
     }
 

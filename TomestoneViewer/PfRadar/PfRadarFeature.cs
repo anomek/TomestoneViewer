@@ -8,7 +8,6 @@ using Dalamud.Plugin.Services;
 using FFXIVClientStructs.FFXIV.Client.UI.Agent;
 using FFXIVClientStructs.FFXIV.Component.GUI;
 using TomestoneViewer.Character;
-using TomestoneViewer.Character.Client.TomestoneClient;
 using TomestoneViewer.External;
 
 namespace TomestoneViewer.PfRadar;
@@ -21,7 +20,6 @@ public sealed unsafe class PfRadarFeature : IDisposable
     private static readonly TimeSpan CollectInterval = TimeSpan.FromSeconds(5);
 
     private readonly CharDataFactory charDataFactory;
-    private readonly ITomestoneClient tomestoneClient;
     private readonly PlayerTrackInterface playerTrackInterface;
     private readonly string cachePath;
     private readonly PfSlots slots = new();
@@ -30,7 +28,6 @@ public sealed unsafe class PfRadarFeature : IDisposable
     private ContentIdCollector? collector;
     private CharaCardResolver? charaCardResolver;
     private MemberResolver? memberResolver;
-    private NameResolver? nameResolver;
     private Hook<AgentLookingForGroup.Delegates.PopulateListingData>? populateListingHook;
 
     // game may populate listing before detail window is set up
@@ -39,10 +36,9 @@ public sealed unsafe class PfRadarFeature : IDisposable
     private bool enabled;
     private DateTime lastCollect = DateTime.MinValue;
 
-    internal PfRadarFeature(CharDataFactory charDataFactory, ITomestoneClient tomestoneClient, PlayerTrackInterface playerTrackInterface, string cachePath)
+    internal PfRadarFeature(CharDataFactory charDataFactory, PlayerTrackInterface playerTrackInterface, string cachePath)
     {
         this.charDataFactory = charDataFactory;
-        this.tomestoneClient = tomestoneClient;
         this.playerTrackInterface = playerTrackInterface;
         this.cachePath = cachePath;
     }
@@ -76,8 +72,7 @@ public sealed unsafe class PfRadarFeature : IDisposable
         this.cache ??= new ContentIdCache(this.cachePath);
         this.collector ??= new ContentIdCollector(this.cache);
         this.charaCardResolver = new CharaCardResolver(this.cache);
-        this.memberResolver = new MemberResolver(this.cache, this.charaCardResolver, this.tomestoneClient);
-        this.nameResolver = new NameResolver();
+        this.memberResolver = new MemberResolver(this.cache, this.charaCardResolver);
         this.populateListingHook = Service.GameInteropProvider.HookFromAddress<AgentLookingForGroup.Delegates.PopulateListingData>(
             AgentLookingForGroup.Addresses.PopulateListingData.Value,
             this.OnPopulateListing);
@@ -111,8 +106,6 @@ public sealed unsafe class PfRadarFeature : IDisposable
         this.CloseListing();
         this.charaCardResolver?.Dispose();
         this.charaCardResolver = null;
-        this.nameResolver?.Dispose();
-        this.nameResolver = null;
         this.memberResolver = null;
         this.cache?.SaveIfDirty();
         this.enabled = false;
@@ -165,7 +158,7 @@ public sealed unsafe class PfRadarFeature : IDisposable
         Service.PluginLog.Info($"PF Radar: listing {listing.ListingId:X} read");
         this.cache!.Put(listing.LeaderContentId, listing.LeaderString, listing.HomeWorld);
         this.CloseListing();
-        this.Listing = new PfListing(&listing, this.charDataFactory, this.memberResolver!, this.nameResolver!, this.playerTrackInterface);
+        this.Listing = new PfListing(&listing, this.charDataFactory, this.memberResolver!, this.playerTrackInterface);
 
         // game fills slot nodes while populating, before this runs
         var addon = Service.GameGui.GetAddonByName(DetailAddonName);
@@ -185,7 +178,6 @@ public sealed unsafe class PfRadarFeature : IDisposable
             this.cache?.SaveIfDirty();
         }
 
-        this.nameResolver?.Tick();
         var addon = Service.GameGui.GetAddonByName(DetailAddonName);
 
         // streamer mode keeps native gui untouched, imgui windows can be kept off stream

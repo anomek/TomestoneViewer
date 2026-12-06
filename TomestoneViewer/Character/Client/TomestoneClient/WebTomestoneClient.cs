@@ -88,68 +88,6 @@ internal partial class WebTomestoneClient : ITomestoneClient
         }
     }
 
-    public async Task<ClientResponse<TomestoneClientError, LodestoneMatch>> FindCharacter(string fullName, string? dataCenter)
-    {
-        Service.PluginLog.Info($"WebTomestoneClient.FindCharacter {fullName} {dataCenter}");
-        try
-        {
-            var matches = await this.SearchExactName(fullName, dataCenter);
-
-            // data center travelers are not listed under the current data center
-            if (matches.Count == 0 && dataCenter != null)
-            {
-                matches = await this.SearchExactName(fullName, null);
-            }
-
-            if (matches.Count == 0)
-            {
-                return new(TomestoneClientError.CharacterDoesNotExist);
-            }
-
-            if (matches.Count > 1)
-            {
-                return new(TomestoneClientError.CharacterAmbiguous);
-            }
-
-            // search entry doesn't expose world, character page does
-            var character = await matches[0].GetCharacter();
-            var world = character?.Server.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
-            var characterId = world == null ? null : CharacterId.FromFullName(fullName, world);
-            if (characterId == null || !uint.TryParse(matches[0].Id, out var lodestoneId))
-            {
-                return new(TomestoneClientError.ServerResponseError);
-            }
-
-            return new(new LodestoneMatch(characterId, new LodestoneId(lodestoneId)));
-        }
-        catch (HttpRequestException ex)
-        {
-            Service.PluginLog.Error(ex, $"Exception while searching lodestone for character {fullName}");
-            return new(TomestoneClientError.LodestoneClientError);
-        }
-    }
-
-    private async Task<List<CharacterSearchEntry>> SearchExactName(string fullName, string? dataCenter)
-    {
-        var matches = new List<CharacterSearchEntry>();
-        var page = 1;
-        while (true)
-        {
-            var response = await (await this.lodestoneClient.Get())
-                .SearchCharacter(new() { CharacterName = fullName, DataCenter = dataCenter ?? string.Empty }, page++);
-            if (response == null || !response.HasResults)
-            {
-                return matches;
-            }
-
-            matches.AddRange(response.Results.Where(entry => string.Equals(entry.Name, fullName, StringComparison.OrdinalIgnoreCase)));
-            if (response.NumPages <= response.CurrentPage)
-            {
-                return matches;
-            }
-        }
-    }
-
     private async Task<dynamic?> FetchProgressGraph(dynamic? encounterResponse)
     {
         var url = encounterResponse?.props.characterPageContent.activities.progressionGraphUrl;

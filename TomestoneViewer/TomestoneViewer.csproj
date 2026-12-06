@@ -4,7 +4,7 @@
   <PropertyGroup>
     <Authors>Anomek</Authors>
     <Version>0.3.0.1</Version>
-    <Description>Shows prog points in high end content for players from tomestone.gg</Description>
+    <Description>Shows prog points in high end content for players from tomestone.gg, including members of party finder listings</Description>
     <RootNamespace>TomestoneViewer</RootNamespace>
     <PackageProjectUrl>https://github.com/anomek/TomestoneViewer</PackageProjectUrl>
     <PackageLicenseExpression>AGPL-3.0-or-later</PackageLicenseExpression>

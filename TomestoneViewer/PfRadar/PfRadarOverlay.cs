@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using System.Numerics;
 
 using Dalamud.Bindings.ImGui;
-using Dalamud.Interface.Utility;
 using Dalamud.Interface.Windowing;
 using TomestoneViewer.Character;
 using TomestoneViewer.Character.Encounter;
@@ -19,6 +18,8 @@ internal class PfRadarOverlay : Window, Tabular.ITabularData
     private readonly PfRadarFeature pfRadar;
     private readonly Tabular table;
     private readonly List<Row> rows = [];
+    private readonly Tooltiped roleClearsHeader = PartyTableView.CreateRoleClearsHeader();
+    private readonly Tooltiped totalClearsHeader = PartyTableView.CreateTotalClearsHeader();
 
     internal PfRadarOverlay(PfRadarFeature pfRadar, WindowsController windowsController)
         : base("PF Radar##TomestoneViewerPfRadarOverlay")
@@ -58,11 +59,7 @@ internal class PfRadarOverlay : Window, Tabular.ITabularData
 
     public override void PreDraw()
     {
-        var addon = Service.GameGui.GetAddonByName(PfRadarFeature.DetailAddonName);
-        if (!addon.IsNull)
-        {
-            ImGui.SetNextWindowPos(ImGuiHelpers.MainViewport.Pos + addon.Position + new Vector2(addon.ScaledWidth, 0));
-        }
+        PfRadarAnchor.SetNextWindowPos();
     }
 
     public override void Draw()
@@ -93,14 +90,32 @@ internal class PfRadarOverlay : Window, Tabular.ITabularData
         Service.Fonts.Default.Pop();
     }
 
+    // header row, members, then an empty row closing the table with a separator
     public int GetRowCount()
     {
-        return this.pfRadar.Listing?.Members.Count ?? 0;
+        var members = this.pfRadar.Listing?.Members.Count ?? 0;
+        return members == 0 ? 0 : members + 2;
     }
 
     public IWidget? Get(int row, int column)
     {
-        return this.rows[row].Get(column);
+        if (row == 0)
+        {
+            // columns stay empty until logs are requested
+            if (!Service.Configuration.FFLogsEnabled || this.pfRadar.Listing?.LogsRequested != true)
+            {
+                return null;
+            }
+
+            return column switch
+            {
+                2 => this.roleClearsHeader,
+                3 => this.totalClearsHeader,
+                _ => null,
+            };
+        }
+
+        return row > this.rows.Count ? null : this.rows[row - 1].Get(column);
     }
 
     public bool HasSeparatorBeforeRow(int row)

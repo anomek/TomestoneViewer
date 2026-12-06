@@ -29,6 +29,8 @@ public class Configuration : IPluginConfiguration
 
     public bool PfRadarEnabled { get; set; } = false;
 
+    public bool PfRadarIntroDismissed { get; set; } = false;
+
     public void Save()
     {
         Service.Interface.SavePluginConfig(this);

@@ -26,10 +26,4 @@ internal class SafeTomestoneClient(ITomestoneClient client) : ITomestoneClient
         return await this.client.FetchLodestoneId(characterId)
             .ContinueWith(this.handler.HandleTaskErrors);
     }
-
-    public async Task<ClientResponse<TomestoneClientError, LodestoneMatch>> FindCharacter(string fullName, string? dataCenter)
-    {
-        return await this.client.FindCharacter(fullName, dataCenter)
-            .ContinueWith(this.handler.HandleTaskErrors);
-    }
 }

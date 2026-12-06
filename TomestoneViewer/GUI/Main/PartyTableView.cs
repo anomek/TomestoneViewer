@@ -15,39 +15,9 @@ internal class PartyTableView : IWidget, Tabular.ITabularData
 
     private readonly Tabular table;
 
-    private readonly Tooltiped header1 = new()
-    {
-        Main = new TextWidget()
-        {
-            Text = "<icon(82)><icon(83)><icon(84)>",
-            Font = () => Service.Fonts.DefaultSmaller,
-            Align = TextWidget.AlignType.Right,
-            CompileSeString = true,
-        },
-        Tooltip = new TextWidget()
-        {
-            Font = () => Service.Fonts.TooltipDescription,
-            Text = "Last Cleared\xe031 Clears Total<icon(117)>\nOn Selected Role",
-            CompileSeString = true,
-        },
-    };
+    private readonly Tooltiped roleClearsHeader = CreateRoleClearsHeader();
 
-    private readonly Tooltiped header2 = new()
-    {
-        Main = new TextWidget()
-        {
-            Text = "<icon(87)>",
-            Font = () => Service.Fonts.DefaultSmaller,
-            Align = TextWidget.AlignType.Right,
-            CompileSeString = true,
-        },
-        Tooltip = new TextWidget()
-        {
-            Font = () => Service.Fonts.TooltipDescription,
-            Text = "Last Cleared\xe031 Clears Total<icon(117)>\nOn Any Role",
-            CompileSeString = true,
-        },
-    };
+    private readonly Tooltiped totalClearsHeader = CreateTotalClearsHeader();
 
     private List<Row> rows = [];
 
@@ -97,8 +67,8 @@ internal class PartyTableView : IWidget, Tabular.ITabularData
 
             return column switch
             {
-                2 => this.header1,
-                3 => this.header2,
+                2 => this.roleClearsHeader,
+                3 => this.totalClearsHeader,
                 _ => null,
             };
         }
@@ -125,6 +95,31 @@ internal class PartyTableView : IWidget, Tabular.ITabularData
     public bool HasSeparatorBeforeRow(int row)
     {
         return row > 0;
+    }
+
+    // shared with pf radar so both tables explain their columns the same way
+    internal static Tooltiped CreateRoleClearsHeader() => CreateClearsHeader("<icon(82)><icon(83)><icon(84)>", "On Selected Role");
+
+    internal static Tooltiped CreateTotalClearsHeader() => CreateClearsHeader("<icon(87)>", "On Any Role");
+
+    private static Tooltiped CreateClearsHeader(string icons, string scope)
+    {
+        return new()
+        {
+            Main = new TextWidget()
+            {
+                Text = icons,
+                Font = () => Service.Fonts.DefaultSmaller,
+                Align = TextWidget.AlignType.Right,
+                CompileSeString = true,
+            },
+            Tooltip = new TextWidget()
+            {
+                Font = () => Service.Fonts.TooltipDescription,
+                Text = $"Last Cleared\xe031 Clears Total<icon(117)>\n{scope}",
+                CompileSeString = true,
+            },
+        };
     }
 
     private class Row
