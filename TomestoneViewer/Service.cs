@@ -37,6 +37,8 @@ internal class Service
 
     [PluginService] internal static IChatGui ChatGui { get; private set; } = null!;
 
+    [PluginService] internal static IPartyFinderGui PartyFinderGui { get; private set; } = null!;
+
     [PluginService] internal static IClientState ClientState { get; private set; } = null!;
 
     [PluginService] internal static ICommandManager CommandManager { get; private set; } = null!;

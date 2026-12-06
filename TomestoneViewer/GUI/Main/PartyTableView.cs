@@ -141,21 +141,27 @@ internal class PartyTableView : IWidget, Tabular.ITabularData
             Total = true,
         };
 
+        private CharData? charData;
+
         public Row(WindowsController mainWindowController)
         {
-            this.nameplate.Callback = charData => mainWindowController.OpenCharacter(CharSelector.SelectById(charData.CharId));
+            this.nameplate.Callback = () => mainWindowController.OpenCharacter(CharSelector.SelectById(this.charData?.CharId));
         }
 
         public void Update(CharData? charData, Location location)
         {
-            this.nameplate.CharData = charData;
+            this.charData = charData;
+            this.nameplate.JobId = charData?.JobId;
+            this.nameplate.Name = charData?.CharId.FullName;
+            this.nameplate.Id = charData?.CharId.ToString() ?? string.Empty;
             this.roleClears.EncounterData = charData?.EncounterData[Service.CharDataManager.CurrentEncounter];
             this.roleClears.CharData = charData;
             this.roleClears.BaseLine = this.nameplate.BaseLine;
             this.totalClears.EncounterData = charData?.EncounterData[Service.CharDataManager.CurrentEncounter];
             this.totalClears.CharData = charData;
             this.totalClears.BaseLine = this.nameplate.BaseLine;
-            this.playerTrack.CharData = charData;
+            this.playerTrack.AltOf = charData?.MainCharacterId;
+            this.playerTrack.Note = charData?.PlayerTrackComment;
         }
 
         public IWidget? Get(int column)

@@ -4,6 +4,7 @@ using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Windowing;
 using TomestoneViewer.Character.Client.FFLogsClient;
 using TomestoneViewer.External;
+using TomestoneViewer.PfRadar;
 
 namespace TomestoneViewer.GUI.Config;
 
@@ -12,11 +13,13 @@ public class ConfigWindow : Window
     private readonly Configuration config;
     private readonly LowLevelFFLogsClient lowLevelFFLogsClient;
     private readonly FFLogsViewerConfigReader ffLogsViewerConfigReader;
+    private readonly PfRadarFeature pfRadar;
 
     internal ConfigWindow(
         Configuration config,
         LowLevelFFLogsClient lowLevelFFLogsClient,
-        FFLogsViewerConfigReader ffLogsViewerConfigReader)
+        FFLogsViewerConfigReader ffLogsViewerConfigReader,
+        PfRadarFeature pfRadar)
         : base("Tomestone Viewer Configuration##TomestoneViewerConfigWindow")
     {
         this.RespectCloseHotkey = true;
@@ -25,6 +28,7 @@ public class ConfigWindow : Window
         this.config = config;
         this.lowLevelFFLogsClient = lowLevelFFLogsClient;
         this.ffLogsViewerConfigReader = ffLogsViewerConfigReader;
+        this.pfRadar = pfRadar;
     }
 
     public override void OnOpen()
@@ -56,6 +60,8 @@ public class ConfigWindow : Window
             this.config.Save();
         }
 
+        ImGui.Separator();
+        this.DrawPfRadar();
         ImGui.Separator();
 
         var loadFromFFlogs = this.config.FFLogsEnabled;
@@ -140,5 +146,18 @@ public class ConfigWindow : Window
                 ImGui.Text("Paste both Client ID and Secret above");
             }
         }
+    }
+
+    private void DrawPfRadar()
+    {
+        var enabled = this.config.PfRadarEnabled;
+        if (ImGui.Checkbox("PF Radar: show members of party finder listings", ref enabled))
+        {
+            this.config.PfRadarEnabled = enabled;
+            this.config.Save();
+            this.pfRadar.ApplyConfiguration();
+        }
+
+        Util.SetHoverTooltip("Streamer mode keeps names out of the game's party finder window.");
     }
 }

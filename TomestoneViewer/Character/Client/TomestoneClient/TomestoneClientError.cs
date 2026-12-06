@@ -17,6 +17,9 @@ public record TomestoneClientError(string Message, IRenderableError.ErrorType Ty
     public static readonly TomestoneClientError CharacterDoesNotExist = new(
         "Can't find character in Lodestone", IRenderableError.ErrorType.ERROR, true);
 
+    public static readonly TomestoneClientError CharacterAmbiguous = new(
+        "Several characters with this name on Lodestone", IRenderableError.ErrorType.WARN, true);
+
     public static readonly TomestoneClientError CharacterTomestoneDisabled = new(
         "Character Tomestone is disabled", IRenderableError.ErrorType.FEATURE_DISABLED, true);
 

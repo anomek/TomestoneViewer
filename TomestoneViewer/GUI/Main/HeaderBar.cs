@@ -93,7 +93,8 @@ public class HeaderBar(IReadOnlyList<CharData> partyList)
         {
             Util.CenterSelectable($"{displayChar.CharId}");
             Util.LinkOpenOrPopup(displayChar);
-            this.playerTrackWidget.CharData = displayChar;
+            this.playerTrackWidget.AltOf = displayChar.MainCharacterId;
+            this.playerTrackWidget.Note = displayChar.PlayerTrackComment;
             ImGui.SameLine();
             this.playerTrackWidget.Draw();
         }

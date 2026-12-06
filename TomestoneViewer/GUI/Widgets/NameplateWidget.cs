@@ -10,24 +10,30 @@ namespace TomestoneViewer.GUI.Widgets;
 
 internal class NameplateWidget : IWidget
 {
-    public CharData? CharData { get; set; }
+    // null hides the widget
+    public JobId? JobId { get; set; }
 
-    public Action<CharData>? Callback { get; set; }
+    // null shows loading animation, name may arrive later than job
+    public string? Name { get; set; }
+
+    public string Id { get; set; } = string.Empty;
+
+    public Action? Callback { get; set; }
 
     public float BaseLine { get; set; } = 0;
 
     public Vector2 Draw()
     {
-        if (this.CharData == null)
+        if (this.JobId == null)
         {
             return default;
         }
 
-        var jobIcon = this.CharData.JobId.Icon;
+        var jobIcon = this.JobId.Icon;
 
-        if (ImGui.Selectable($"##PartyListCharacterSelectable{this.CharData.CharId.ToString()}", false, ImGuiSelectableFlags.None, new Vector2(0, jobIcon.Size)))
+        if (ImGui.Selectable($"##PartyListCharacterSelectable{this.Id}", false, ImGuiSelectableFlags.None, new Vector2(0, jobIcon.Size)))
         {
-            this.Callback?.Invoke(this.CharData);
+            this.Callback?.Invoke();
         }
 
         ImGui.PushStyleVar(ImGuiStyleVar.ItemSpacing, new Vector2(0, 0));
@@ -36,9 +42,21 @@ internal class NameplateWidget : IWidget
         ImGui.PopStyleVar();
 
         ImGui.SameLine();
-        this.BaseLine = (this.CharData.JobId.Icon.Size + Util.XHeight()) / 2;
+        this.BaseLine = (jobIcon.Size + Util.XHeight()) / 2;
         Util.ApplyBaseline(this.BaseLine);
-        ImGui.Text($" {this.CharData.CharId.FullName}");
+        if (this.Name == null)
+        {
+            ImGui.TextUnformatted(" ");
+            ImGui.SameLine();
+            ImGui.PushFont(UiBuilder.IconFont);
+            Util.Rotate(() => ImGui.TextColored(new Vector4(.8f, .8f, .8f, 1), FontAwesomeIcon.CircleNotch.ToIconString()));
+            ImGui.PopFont();
+        }
+        else
+        {
+            ImGui.Text($" {this.Name}");
+        }
+
         ImGui.SameLine();
         ImGuiHelpers.ScaledDummy(50, 1);
 
@@ -49,8 +67,8 @@ internal class NameplateWidget : IWidget
     public float GetMinWidth()
     {
         float size = 0;
-        size += this.CharData?.JobId.Icon.Size ?? 0;
-        size += this.CharData != null ? ImGui.CalcTextSize(this.CharData.CharId.FullName).X : 0;
+        size += this.JobId?.Icon.Size ?? 0;
+        size += this.Name != null ? ImGui.CalcTextSize(this.Name).X : 0;
         size += 30 * ImGuiHelpers.GlobalScale;
         return size;
     }

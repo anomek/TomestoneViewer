@@ -10,21 +10,23 @@ internal class PlayerTrackWidget : IWidget
 {
     private float width = 0;
 
-    internal CharData? CharData { get; set; }
+    internal CharacterId? AltOf { get; set; }
+
+    internal string? Note { get; set; }
 
     internal bool DrawDummy { get; set; } = false;
 
     public Vector2 Draw()
     {
         string text = string.Empty;
-        if (this.CharData?.MainCharacterId != null)
+        if (this.AltOf != null)
         {
-            text += $"Alt of {this.CharData.MainCharacterId.FullName}\n";
+            text += $"Alt of {this.AltOf.FullName}\n";
         }
 
-        if (this.CharData?.PlayerTrackComment != null)
+        if (this.Note != null)
         {
-            text += this.CharData?.PlayerTrackComment;
+            text += this.Note;
         }
 
         if (text != string.Empty)

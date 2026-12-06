@@ -12,6 +12,7 @@ using TomestoneViewer.GameSystems;
 using TomestoneViewer.GUI.Config;
 using TomestoneViewer.GUI.Main;
 using TomestoneViewer.Manager;
+using TomestoneViewer.PfRadar;
 
 namespace TomestoneViewer;
 
@@ -22,6 +23,7 @@ public sealed class TomestoneViewerPlugin : IDalamudPlugin
 
     private readonly ContextMenu contextMenu;
     private readonly TerritoryOfInterestDetector territorryOfInterestDetector;
+    private readonly PfRadarFeature pfRadar;
 
     public TomestoneViewerPlugin(IDalamudPluginInterface pluginInterface)
     {
@@ -36,7 +38,9 @@ public sealed class TomestoneViewerPlugin : IDalamudPlugin
         var fflogsClient = new ToggleableFFLogsClient(() => Service.Configuration.FFLogsEnabled, new CachedFFLogsClient(cachePath, new SyncFFLogsClient(new SafeFFLogsClient(new WebFFLogsClient(lowLevelFFLogsClient)))));
         var playerTrackInterface = new PlayerTrackInterface(pluginInterface);
 
-        Service.CharDataManager = new CharDataManager(new CharDataFactory(tomestoneClient, fflogsClient, playerTrackInterface));
+        var charDataFactory = new CharDataFactory(tomestoneClient, fflogsClient, playerTrackInterface);
+        Service.CharDataManager = new CharDataManager(charDataFactory);
+        this.pfRadar = new PfRadarFeature(charDataFactory, tomestoneClient, playerTrackInterface, pluginInterface.ConfigDirectory + "/PfRadarContentIds.json");
 
         var windowsController = new WindowsController(new CharacterSelectorController(Service.CharDataManager, this.territorryOfInterestDetector));
 
@@ -50,12 +54,15 @@ public sealed class TomestoneViewerPlugin : IDalamudPlugin
         Service.ConfigWindow = new ConfigWindow(
             Service.Configuration,
             lowLevelFFLogsClient,
-            new(pluginInterface.GetPluginConfigDirectory()));
+            new(pluginInterface.GetPluginConfigDirectory()),
+            this.pfRadar);
         windowsController.RegisterWindows(Service.MainWindow, Service.ConfigWindow);
 
         this.windowSystem = new WindowSystem("Tomestone Viewer");
         this.windowSystem.AddWindow(Service.ConfigWindow);
         this.windowSystem.AddWindow(Service.MainWindow);
+        this.windowSystem.AddWindow(new PfRadarOverlay(this.pfRadar, windowsController));
+        this.pfRadar.ApplyConfiguration();
 
         this.contextMenu = new ContextMenu(windowsController, Service.Configuration);
         this.contextMenu.Enable();
@@ -76,6 +83,7 @@ public sealed class TomestoneViewerPlugin : IDalamudPlugin
 
         this.contextMenu.Disable();
         this.territorryOfInterestDetector.Dispose();
+        this.pfRadar.Dispose();
 
         Service.Interface.UiBuilder.OpenMainUi -= OpenMainUi;
         Service.Interface.UiBuilder.OpenConfigUi -= OpenConfigUi;

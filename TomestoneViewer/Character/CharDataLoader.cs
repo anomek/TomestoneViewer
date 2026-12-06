@@ -19,11 +19,12 @@ internal class CharDataLoader
     private readonly CancelableTomestoneClient tomestoneClient;
     private readonly CancelableFFLogsClient fflogsClient;
     private readonly PlayerTrackInterface playerTrackInterface;
+    private readonly Action<LodestoneId>? onLodestoneId;
 
     private LodestoneId? lodestoneId;
     private TomestoneClientError? tomestoneLoadError;
 
-    internal CharDataLoader(CharacterId characterId, ITomestoneClient tomestoneClient, IFFLogsClient fflogsClient, PlayerTrackInterface playerTrackInterface)
+    internal CharDataLoader(CharacterId characterId, ITomestoneClient tomestoneClient, IFFLogsClient fflogsClient, PlayerTrackInterface playerTrackInterface, LodestoneId? lodestoneId = null, Action<LodestoneId>? onLodestoneId = null)
     {
         this.characterId = characterId;
         this.encounterData = Location.All()
@@ -32,6 +33,8 @@ internal class CharDataLoader
         this.tomestoneClient = new CancelableTomestoneClient(tomestoneClient);
         this.fflogsClient = new CancelableFFLogsClient(fflogsClient);
         this.playerTrackInterface = playerTrackInterface;
+        this.lodestoneId = lodestoneId;
+        this.onLodestoneId = onLodestoneId;
     }
 
     internal string PlayerTrackComment { get; private set; } = string.Empty;
@@ -65,7 +68,11 @@ internal class CharDataLoader
         {
             (await this.tomestoneClient.FetchLodestoneId(this.characterId))
                 .IfSuccessOrElse(
-                lodestoneId => this.lodestoneId = lodestoneId,
+                lodestoneId =>
+                {
+                    this.lodestoneId = lodestoneId;
+                    this.onLodestoneId?.Invoke(lodestoneId);
+                },
                 error => this.tomestoneLoadError = error);
         }
 

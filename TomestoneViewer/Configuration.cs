@@ -27,6 +27,8 @@ public class Configuration : IPluginConfiguration
 
     public bool ShowLastMechanic { get; set; } = true;
 
+    public bool PfRadarEnabled { get; set; } = false;
+
     public void Save()
     {
         Service.Interface.SavePluginConfig(this);
