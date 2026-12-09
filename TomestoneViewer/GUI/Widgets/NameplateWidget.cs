@@ -16,6 +16,9 @@ internal class NameplateWidget : IWidget
     // null shows loading animation, name may arrive later than job
     public string? Name { get; set; }
 
+    // shown instead of loading animation when name will never arrive
+    public IRenderableError? Error { get; set; }
+
     public string Id { get; set; } = string.Empty;
 
     public Action? Callback { get; set; }
@@ -42,13 +45,36 @@ internal class NameplateWidget : IWidget
         ImGui.PopStyleVar();
 
         ImGui.SameLine();
+        var rowY = ImGui.GetCursorPosY();
         this.BaseLine = (jobIcon.Size + Util.XHeight()) / 2;
         Util.ApplyBaseline(this.BaseLine);
-        if (this.Name == null)
+
+        // icon font has different ascent than text, so baseline has to be applied again after switching fonts
+        void SameLineOnBaseline(float yOffset = 0)
+        {
+            ImGui.SameLine();
+            ImGui.SetCursorPosY(rowY);
+            Util.ApplyBaseline(this.BaseLine, yOffset);
+        }
+
+        var iconOffsetAdj = 2 * ImGuiHelpers.GlobalScale;
+        if (this.Name == null && this.Error != null)
         {
             ImGui.TextUnformatted(" ");
-            ImGui.SameLine();
             ImGui.PushFont(UiBuilder.IconFont);
+            SameLineOnBaseline(iconOffsetAdj);
+            ImGui.TextColored(this.Error.Type.Color, this.Error.Type.Symbol.ToIconString());
+            ImGui.PopFont();
+            Util.SetHoverTooltip(this.Error.Message);
+            SameLineOnBaseline();
+            ImGui.TextColored(new Vector4(.6f, .6f, .6f, 1), " Unknown");
+            Util.SetHoverTooltip(this.Error.Message);
+        }
+        else if (this.Name == null)
+        {
+            ImGui.TextUnformatted(" ");
+            ImGui.PushFont(UiBuilder.IconFont);
+            SameLineOnBaseline(iconOffsetAdj);
             Util.Rotate(() => ImGui.TextColored(new Vector4(.8f, .8f, .8f, 1), FontAwesomeIcon.CircleNotch.ToIconString()));
             ImGui.PopFont();
         }
@@ -68,7 +94,9 @@ internal class NameplateWidget : IWidget
     {
         float size = 0;
         size += this.JobId?.Icon.Size ?? 0;
-        size += this.Name != null ? ImGui.CalcTextSize(this.Name).X : 0;
+        size += this.Name != null ? ImGui.CalcTextSize(this.Name).X
+            : this.Error != null ? ImGui.CalcTextSize(" Unknown").X
+            : 0;
         size += 30 * ImGuiHelpers.GlobalScale;
         return size;
     }

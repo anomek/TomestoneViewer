@@ -21,6 +21,12 @@ internal class SafeTomestoneClient(ITomestoneClient client) : ITomestoneClient
             .ContinueWith(this.handler.HandleTaskErrors);
     }
 
+    public async Task<ClientResponse<TomestoneClientError, string?>> FetchLastMechanic(LodestoneId lodestoneId, TomestoneLocation location)
+    {
+        return await this.client.FetchLastMechanic(lodestoneId, location)
+            .ContinueWith(this.handler.HandleTaskErrors);
+    }
+
     public async Task<ClientResponse<TomestoneClientError, LodestoneId>> FetchLodestoneId(CharacterId characterId)
     {
         return await this.client.FetchLodestoneId(characterId)

@@ -13,6 +13,9 @@ internal class PfMember(ulong contentId, JobId jobId)
 
     public CharacterId? CharId { get; set; }
 
+    // set when name can't be resolved, so it stops showing as loading
+    public PfRadarError? ResolveError { get; set; }
+
     public CharData? CharData { get; set; }
 
     public string? Note { get; set; }

@@ -11,6 +11,7 @@ internal class CachedTomestoneClient(ITomestoneClient client) : ITomestoneClient
     private readonly Cache<CharacterId, LodestoneId, TomestoneClientError> lodestoneIdCache = new();
     private readonly Cache<LodestoneId, CharacterSummary, TomestoneClientError> characterSummaryCache = new();
     private readonly Cache<(LodestoneId, string), TomestoneEncounterData, TomestoneClientError> encounterProgressCache = new();
+    private readonly Cache<(LodestoneId, string), string?, TomestoneClientError> lastMechanicCache = new();
 
     public async Task<ClientResponse<TomestoneClientError, LodestoneId>> FetchLodestoneId(CharacterId characterId)
     {
@@ -25,5 +26,10 @@ internal class CachedTomestoneClient(ITomestoneClient client) : ITomestoneClient
     public async Task<ClientResponse<TomestoneClientError, TomestoneEncounterData>> FetchEncounter(LodestoneId lodestoneId, TomestoneLocation location)
     {
         return await this.encounterProgressCache.Get((lodestoneId, location.EncounterQueryParam), () => this.client.FetchEncounter(lodestoneId, location));
+    }
+
+    public async Task<ClientResponse<TomestoneClientError, string?>> FetchLastMechanic(LodestoneId lodestoneId, TomestoneLocation location)
+    {
+        return await this.lastMechanicCache.Get((lodestoneId, location.EncounterQueryParam), () => this.client.FetchLastMechanic(lodestoneId, location));
     }
 }

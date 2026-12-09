@@ -52,8 +52,9 @@ You can also right-click a player in game and pick "View on Tomestone".
 
 ## Screenshots
 
-![example image 1](images/image1.png)
-![example image 2](images/image2.png)
+![Party view](images/party.png)
+![PF Radar](images/pf_radar.png)
+![Configuration](images/config.png)
 
 ## Acknowledgements
 

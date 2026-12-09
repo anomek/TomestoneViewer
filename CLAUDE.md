@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-A Dalamud plugin (FFXIV) that displays high-end-content prog points sourced from Tomestone.gg and FFLogs in-game. Built on `Dalamud.NET.SDK/15.0.0`, targets .NET 8, x64 only. The solution also vendors a fork of `NetStone` (Lodestone scraping library) under `NetStone/`.
+A Dalamud plugin (FFXIV) that displays high-end-content prog points sourced from Tomestone.gg and FFLogs in-game. Built on `Dalamud.NET.SDK/15.0.0`, targets .NET 8, x64 only.
 
 In-game commands registered by `Commands.cs`:
 - `/ts` — toggle main window; `party`/`p` opens the party view, anything else searches for that character (supports placeholders like `<t>`, `<1>`, `<mo>`).
@@ -15,8 +15,9 @@ In-game commands registered by `Commands.cs`:
 ```powershell
 dotnet restore -r win TomestoneViewer.sln
 dotnet build --configuration Release       # or Debug
-dotnet test --no-restore                   # runs NetStone.Test
 ```
+
+There are no test projects.
 
 CI (`.github/workflows/build.yml`) downloads Dalamud (latest + staging) into `%AppData%\XIVLauncher\addon\Hooks\dev\` before building — this is required because `Dalamud.NET.SDK` references those binaries at compile time. Locally, your existing XIVLauncher install satisfies the same requirement; without it, build will fail.
 
@@ -71,7 +72,7 @@ CharDataManager (owns party list + displayedChar)
    └─ CharDataFactory.Create(characterId)
         └─ CharData (public surface)
              └─ CharDataLoader (async orchestration; one CancelableXxxClient per loader)
-                  ├─ tomestone.FetchLodestoneId
+                  ├─ tomestone.FetchLodestoneId  (Tomestone's /character-name/{world}/{name} 302 redirect carries the id)
                   ├─ tomestone.FetchCharacterSummary  (errors with CanIgnore become empty summary)
                   └─ for each Location: FetchTomestoneForLocation -> FetchFFLogsForLocation
 ```

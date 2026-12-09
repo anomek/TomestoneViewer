@@ -132,7 +132,38 @@ internal class CharDataLoader
                 Service.PluginLog.Error(ex, $"Failed to fetch fflogs data for {this.characterId} on {location.DisplayName}");
                 this.encounterData[location].FFLogs.Load(FFLogsClientError.InternalError);
             }
+
+            try
+            {
+                await this.FetchLastMechanicForLocation(location);
+            }
+            catch (Exception ex)
+            {
+                Service.PluginLog.Error(ex, $"Failed to fetch last mechanic for {this.characterId} on {location.DisplayName}");
+            }
         };
+    }
+
+    // prog is already displayed at this point, last mechanic is added once (if ever) the slow progress graph responds
+    private async Task FetchLastMechanicForLocation(Location location)
+    {
+        if (this.lodestoneId == null
+            || !Service.Configuration.ShowLastMechanic
+            || this.encounterData[location].Tomestone.Data?.Progress == null)
+        {
+            return;
+        }
+
+        (await this.tomestoneClient.FetchLastMechanic(this.lodestoneId, location.Tomestone))
+            .IfSuccessOrElse(
+            lastMechanic =>
+            {
+                if (lastMechanic != null && this.encounterData[location].Tomestone.Data is { Progress: not null } data)
+                {
+                    this.encounterData[location].Tomestone.Load(data.WithLastSeenMechanic(lastMechanic));
+                }
+            },
+            error => { });
     }
 
     private async Task FetchFFLogsForLocation(Location location)

@@ -16,6 +16,7 @@ internal class SyncTomestoneClient(ITomestoneClient client) : ITomestoneClient
     private readonly ConcurrentDictionary<CharacterId, SyncQuery<ClientResponse<TomestoneClientError, LodestoneId>>> lodestoneId = [];
     private readonly ConcurrentDictionary<LodestoneId, SyncQuery<ClientResponse<TomestoneClientError, CharacterSummary>>> characterSummary = [];
     private readonly ConcurrentDictionary<(LodestoneId, TomestoneLocation), SyncQuery<ClientResponse<TomestoneClientError, TomestoneEncounterData>>> encounter = [];
+    private readonly ConcurrentDictionary<(LodestoneId, TomestoneLocation), SyncQuery<ClientResponse<TomestoneClientError, string?>>> lastMechanic = [];
 
     public async Task<ClientResponse<TomestoneClientError, LodestoneId>> FetchLodestoneId(CharacterId characterId)
     {
@@ -32,6 +33,12 @@ internal class SyncTomestoneClient(ITomestoneClient client) : ITomestoneClient
     public async Task<ClientResponse<TomestoneClientError, TomestoneEncounterData>> FetchEncounter(LodestoneId lodestoneId, TomestoneLocation location)
     {
         return await this.encounter.GetOrAdd((lodestoneId, location), arg => new SyncQuery<ClientResponse<TomestoneClientError, TomestoneEncounterData>>(() => this.client.FetchEncounter(arg.Item1, arg.Item2)))
+            .Run();
+    }
+
+    public async Task<ClientResponse<TomestoneClientError, string?>> FetchLastMechanic(LodestoneId lodestoneId, TomestoneLocation location)
+    {
+        return await this.lastMechanic.GetOrAdd((lodestoneId, location), arg => new SyncQuery<ClientResponse<TomestoneClientError, string?>>(() => this.client.FetchLastMechanic(arg.Item1, arg.Item2)))
             .Run();
     }
 }

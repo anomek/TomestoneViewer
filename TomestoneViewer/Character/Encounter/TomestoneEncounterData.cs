@@ -28,4 +28,9 @@ public record TomestoneEncounterData
     {
         return new TomestoneEncounterData(null, null);
     }
+
+    public TomestoneEncounterData WithLastSeenMechanic(string lastSeenMechanic)
+    {
+        return new TomestoneEncounterData(this.EncounterClear, this.Progress == null ? null : this.Progress with { LastSeenMechanic = lastSeenMechanic });
+    }
 }

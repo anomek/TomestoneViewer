@@ -38,6 +38,18 @@ public class CancelableTomestoneClient(ITomestoneClient clinet) : ITomestoneClie
         }
     }
 
+    public async Task<ClientResponse<TomestoneClientError, string?>> FetchLastMechanic(LodestoneId lodestoneId, TomestoneLocation location)
+    {
+        if (this.canceled)
+        {
+            return new(TomestoneClientError.RequestCancelled);
+        }
+        else
+        {
+            return await this.client.FetchLastMechanic(lodestoneId, location);
+        }
+    }
+
     public async Task<ClientResponse<TomestoneClientError, LodestoneId>> FetchLodestoneId(CharacterId characterId)
     {
         if (this.canceled)

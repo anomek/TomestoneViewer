@@ -155,6 +155,7 @@ internal class PfRadarOverlay : Window, Tabular.ITabularData
             this.member = member;
             this.nameplate.JobId = member?.JobId;
             this.nameplate.Name = member?.Name;
+            this.nameplate.Error = member?.ResolveError;
             this.nameplate.Id = member?.ContentId.ToString() ?? string.Empty;
             this.playerTrack.AltOf = member?.CharData?.MainCharacterId;
             this.playerTrack.Note = member?.Note;

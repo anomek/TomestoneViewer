@@ -6,8 +6,9 @@
     "RepoUrl": "https://github.com/Anomek/TomestoneViewer",
     "IconUrl": "https://github.com/Anomek/TomestoneViewer/raw/master/images/icon.png",
     "ImageUrls": [
-        "https://github.com/anomek/TomestoneViewer/raw/master/images/image1.png",
-        "https://github.com/anomek/TomestoneViewer/raw/master/images/image2.png"
+        "https://github.com/anomek/TomestoneViewer/raw/master/images/party.png",
+        "https://github.com/anomek/TomestoneViewer/raw/master/images/pf_radar_small.png",
+        "https://github.com/anomek/TomestoneViewer/raw/master/images/config.png"
     ],
     "Tags": [
         "FFLogs",

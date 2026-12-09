@@ -123,7 +123,11 @@ internal class PfListing : IDisposable
                             this.FetchLogs(member);
                         }
                     },
-                    error => Service.PluginLog.Info($"PF Radar: {member.ContentId:X} unresolved: {error.Message}"));
+                    error =>
+                    {
+                        Service.PluginLog.Info($"PF Radar: {member.ContentId:X} unresolved: {error.Message}");
+                        member.ResolveError = error;
+                    });
         }
         catch (OperationCanceledException)
         {
@@ -131,6 +135,7 @@ internal class PfListing : IDisposable
         catch (Exception ex)
         {
             Service.PluginLog.Error(ex, $"Failed to resolve PF member {member.Name}");
+            member.ResolveError = PfRadarError.ResolveFailed;
         }
     }
 

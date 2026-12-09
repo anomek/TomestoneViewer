@@ -2,12 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Net;
 using System.Net.Http;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 
-using NetStone;
-using NetStone.Model.Parseables.Search.Character;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using TomestoneViewer.Character.Encounter;
@@ -19,12 +18,6 @@ internal partial class WebTomestoneClient : ITomestoneClient
     private static readonly string TOMESTONE_URL = "https://tomestone.gg";
 
     private readonly LowLevelTomestoneClient client = new();
-    private readonly SyncValue<LodestoneClient> lodestoneClient = new(() => LodestoneClient.GetClientAsync());
-
-    internal WebTomestoneClient()
-    {
-        var ignore = this.lodestoneClient.Get();
-    }
 
     public async Task<ClientResponse<TomestoneClientError, CharacterSummary>> FetchCharacterSummary(LodestoneId lodestoneId)
     {
@@ -40,70 +33,68 @@ internal partial class WebTomestoneClient : ITomestoneClient
             + $"expansion={location.ExpansionQueryParam}&category={location.Category.CategoryQueryParam}&zone={location.Category.ZoneQueryParam}"
             + $"&encounter={location.EncounterQueryParam}&sortType=firstKillTime";
 
-        return await (await this.client.GetDynamic(url, "characterPageContent", TomestoneClientError.CharacterActivityStreamDisabled))
-            .FlatMapAsync<TomestoneEncounterData>(async encounterResponse =>
+        return (await this.client.GetDynamic(url, "characterPageContent", TomestoneClientError.CharacterActivityStreamDisabled))
+            .FlatMap(this.ParseEncounter);
+    }
+
+    public async Task<ClientResponse<TomestoneClientError, string?>> FetchLastMechanic(LodestoneId lodestoneId, TomestoneLocation location)
+    {
+        Service.PluginLog.Info($"WebTomestoneClient.FetchLastMechanic {lodestoneId} {location.EncounterQueryParam}");
+        var url = $"{TOMESTONE_URL}/character/progress-graph/{lodestoneId}/{location.LocationId}";
+        return await (await this.client.GetDirect(url))
+            .FlatMapAsync<string?>(async response =>
             {
-                var progressGraph = await this.FetchProgressGraph(encounterResponse);
-                return this.ParseEncounter(encounterResponse, progressGraph);
+                using (response)
+                {
+                    if (!response.IsSuccessStatusCode)
+                    {
+                        Service.PluginLog.Warning($"Progress graph {url} returned {(int)response.StatusCode}");
+                        return new(TomestoneClientError.ProgressGraphUnavailable);
+                    }
+
+                    object? graph = JsonConvert.DeserializeObject(await response.Content.ReadAsStringAsync());
+                    return new(this.ParseLastMechanic(graph));
+                }
             });
     }
 
     public async Task<ClientResponse<TomestoneClientError, LodestoneId>> FetchLodestoneId(CharacterId characterId)
     {
         Service.PluginLog.Info($"WebTomestoneClient.FetchLodestoneId {characterId}");
-        try
-        {
-            CharacterSearchEntry? character = null;
-            var page = 1;
-            while (character == null)
+        var url = $"{TOMESTONE_URL}/character-name/{Uri.EscapeDataString(characterId.World)}/{Uri.EscapeDataString(characterId.FullName)}";
+        return (await this.client.GetDirect(url))
+            .FlatMap(response =>
             {
-                var response = await (await this.lodestoneClient.Get())
-                    .SearchCharacter(new() { CharacterName = characterId.FullName, World = characterId.World }, page++);
-                if (response == null)
+                using (response)
                 {
-                    return new(TomestoneClientError.EmptyLodestoneResponse);
+                    return this.ParseLodestoneIdResponse(characterId, response);
                 }
-
-                character = response.Results
-                    .FirstOrDefault(entry => string.Equals(entry.Name, characterId.FullName, StringComparison.OrdinalIgnoreCase));
-
-                if (!response.HasResults || (character == null && response.NumPages <= response.CurrentPage))
-                {
-                    return new(TomestoneClientError.CharacterDoesNotExist);
-                }
-            }
-
-            var idStr = (string?)character.Id;
-            if (idStr == null)
-            {
-                return new(TomestoneClientError.ServerResponseError);
-            }
-
-            return new(new LodestoneId(uint.Parse(idStr)));
-        }
-        catch (HttpRequestException ex)
-        {
-            Service.PluginLog.Error($"Exception while fetching lodestone id for character {characterId}", ex);
-            return new(TomestoneClientError.LodestoneClientError);
-        }
+            });
     }
 
-    private async Task<dynamic?> FetchProgressGraph(dynamic? encounterResponse)
+    // tomestone resolves name and world itself and redirects to /character/{lodestoneId}/{slug}
+    private ClientResponse<TomestoneClientError, LodestoneId> ParseLodestoneIdResponse(CharacterId characterId, HttpResponseMessage response)
     {
-        var url = encounterResponse?.props.characterPageContent.activities.progressionGraphUrl;
-        if (url == null)
+        if (response.StatusCode == HttpStatusCode.NotFound)
         {
-            Service.PluginLog.Debug("url for graph is null, skipping");
-            return null;
+            return new(TomestoneClientError.CharacterDoesNotExist);
         }
-        else
+
+        if (response.StatusCode != HttpStatusCode.Found)
         {
-            Service.PluginLog.Debug($"fetching progress graph from {url}");
-            return (await (await this.client.GetDirect($"{TOMESTONE_URL}{url}"))
-                .FlatMap<HttpResponseMessage>(response => response.IsSuccessStatusCode ? new(response) : new(TomestoneClientError.ServerResponseError))
-                .MapAsync(async response => JsonConvert.DeserializeObject(await response.Content.ReadAsStringAsync())))
-                .Fold(response => response, error => null);
+            Service.PluginLog.Error($"Failed to fetch lodestone id for {characterId}: unexpected status {response.StatusCode}");
+            return new(TomestoneClientError.ServerResponseError);
         }
+
+        var location = response.Headers.Location?.ToString();
+        var match = location == null ? null : LocationRegex().Match(location);
+        if (match == null || !match.Success || !uint.TryParse(match.Groups[1].Value, out var lodestoneId))
+        {
+            Service.PluginLog.Error($"Failed to fetch lodestone id for {characterId}: unexpected redirect to {location}");
+            return new(TomestoneClientError.ServerResponseError);
+        }
+
+        return new(new LodestoneId(lodestoneId));
     }
 
     private ClientResponse<TomestoneClientError, CharacterSummary> ParseCharacterSummary(dynamic? response)
@@ -191,7 +182,7 @@ internal partial class WebTomestoneClient : ITomestoneClient
         return new(new CharacterSummary(summary, mainCharacterId));
     }
 
-    private ClientResponse<TomestoneClientError, TomestoneEncounterData> ParseEncounter(dynamic? response, dynamic? progressGraph)
+    private ClientResponse<TomestoneClientError, TomestoneEncounterData> ParseEncounter(dynamic? response)
     {
         if (response == null)
         {
@@ -248,7 +239,7 @@ internal partial class WebTomestoneClient : ITomestoneClient
 
         if (lockouts.Count > 0)
         {
-            return new(TomestoneEncounterData.EncounterInProgress(new ProgPoint(lockouts, this.ParseLastMechanic(progressGraph))));
+            return new(TomestoneEncounterData.EncounterInProgress(new ProgPoint(lockouts, null)));
         }
         else
         {
